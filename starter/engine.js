@@ -33,9 +33,9 @@ const one = target(W, H, true), sum = target(W, H, false), g1 = target(270, 480,
 const add = pass("uniform sampler2D m;uniform float k;void main(){gl_FragColor=vec4(min(texture2D(m,u).rgb,vec3(7.))*k,1.);}", { m: { value: one.texture }, k: { value: 1 } }, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, transparent: true });
 const blur = pass("uniform sampler2D m;uniform vec2 d;uniform float cut;void main(){vec3 k=vec3(0.);float w=0.;for(int i=-14;i<=14;i++){float g=exp(-float(i*i)/70.);vec3 q=texture2D(m,u+d*float(i)).rgb;if(cut>0.)q*=smoothstep(1.15,2.6,max(q.r,max(q.g,q.b)));k+=q*g;w+=g;}gl_FragColor=vec4(k/w,1.);}", { m: { value: null }, d: { value: new T.Vector2() }, cut: { value: 0 } });
 const soften = (from, to, x, y, cut = 0) => { blur.u.m.value = from.texture; blur.u.d.value.set(x, y); blur.u.cut.value = cut; renderer.setRenderTarget(to); renderer.render(blur.s, flat); };
-const film = pass(`uniform sampler2D m,b;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+const film = pass(`uniform sampler2D m,b;uniform float seed;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec3 k=texture2D(m,u).rgb+texture2D(b,u).rgb*.5;k=k*(1.+k*.10)/(1.+k*.42);k=pow(max(k,0.),vec3(1./2.2));k=mix(k,k*k*(3.-2.*k),.35);
-  vec2 q=u-.5;k*=1.-.4*dot(q,q);k+=(h(gl_FragCoord.xy)-.5)*.016;gl_FragColor=vec4(k,1.);}`, { m: { value: sum.texture }, b: { value: g1.texture } });
+  vec2 q=u-.5;k*=1.-.4*dot(q,q);vec2 g=gl_FragCoord.xy+seed;k+=(vec3(h(g),h(g+17.3),h(g+41.9))-.5)*.022;gl_FragColor=vec4(k,1.);}`, { m: { value: sum.texture }, b: { value: g1.texture }, seed: { value: 0 } });                       // coloured grain, new in every frame: without it a plain wall shows patches in the video file
 
 /* ---------- the camera. focus = the point that is sharp. Put it on the eyes of whoever acts, and move it with them ---------- */
 export const CAM = { at: V(0, 2, 12), look: V(0, 1.6, 0), focus: V(0, 1.6, 0), fov: 30, lens: 0.05, shakeX: 0, shakeY: 0 };
@@ -57,16 +57,16 @@ export function frame(t, PASSES = 24) {
     renderer.setRenderTarget(one); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(sum); renderer.render(add.s, flat);
   }
   soften(sum, g1, 1 / 270, 0, 1); soften(g1, g2, 0, 1 / 480); soften(g2, g1, 1.5 / 270, 0); soften(g1, g2, 0, 1.5 / 480); soften(g2, g1, 0.5 / 270, 0);
-  renderer.setRenderTarget(null); renderer.render(film.s, flat);
+  film.u.seed.value = 61 * rnd(Math.round(t * FPS)); renderer.setRenderTarget(null); renderer.render(film.s, flat);
 }
 
 /* ---------- speech bubbles: drawn flat on the finished picture, so they stay sharp ---------- */
 const out = Object.assign(document.createElement("canvas"), { width: W, height: H }), c2 = out.getContext("2d");
 const bubble = (t, { from, to, text, x, y, tail, color = "#ffffff" }) => {
   if (t < from || t >= to) return; const q = clamp((t - from) / 0.16) - 1, z = Math.max(0.01, (1 + 2.4 * q ** 3 + 1.4 * q ** 2) * clamp((to - t) / 0.08));
-  c2.save(); c2.font = '900 76px "Arial Rounded MT Bold", "Nunito", Arial, sans-serif'; const w = c2.measureText(text).width + 92, h = 146, foot = y + h / 2 + 46;
+  c2.save(); c2.font = '900 76px "Arial Rounded MT Bold", "Nunito", Arial, sans-serif'; const w = c2.measureText(text).width + 92, h = 146, foot = y + h / 2 + 46, root = clamp(tail, x - w / 2 + 92, x + w / 2 - 92);   // the tail grows out of the bubble, also when it points to the side
   c2.translate(tail, foot); c2.scale(z, z); c2.translate(-tail, -foot); c2.shadowColor = "rgba(20,15,40,.35)"; c2.shadowBlur = 26; c2.shadowOffsetY = 8; c2.fillStyle = color;
-  c2.beginPath(); c2.roundRect(x - w / 2, y - h / 2, w, h, 56); c2.moveTo(tail + 34, y + h / 2 - 4); c2.lineTo(tail, foot); c2.lineTo(tail - 34, y + h / 2 - 4); c2.fill();
+  c2.beginPath(); c2.roundRect(x - w / 2, y - h / 2, w, h, 56); c2.moveTo(root + 34, y + h / 2 - 4); c2.lineTo(tail, foot); c2.lineTo(root - 34, y + h / 2 - 4); c2.fill();
   c2.shadowColor = "transparent"; c2.fillStyle = "#17110e"; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillText(text, x, y + 6); c2.restore(); };
 export const film_it = (seconds, say = []) => {                                         // render.py asks for one frame at a time through window.shot
   window.DUR = seconds; window.shot = (t, passes) => { frame(t, passes); c2.drawImage(renderer.domElement, 0, 0); say.forEach((s) => bubble(t, s)); return out.toDataURL("image/jpeg", 0.97).split(",")[1]; };

@@ -27,7 +27,7 @@ npm install
 python render.py video final.mp4 28
 ```
 
-About 15 seconds on a fast Mac. It also makes `final.sheet.png`, the whole film in small pictures:
+Less than half a minute on a fast Mac. It also makes `final.sheet.png`, the whole film in small pictures:
 
 ![The film in small pictures](media/sheet.png)
 

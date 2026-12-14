@@ -9,6 +9,12 @@ A 5 to 10 second vertical 3D cartoon, rendered frame by frame. Claude can alread
 
 `starter/` is a complete small film (a robot and a button). Copy it, keep `engine.js` and `render.py`, make your own characters, colours and joke. Its look is a starting point, not a limit: fur, water, smoke, a full set are all possible.
 
+```bash
+cp -r ~/.claude/skills/animated-shorts/starter my-clip && cd my-clip && npm install     # the folder of this file + /starter
+```
+
+Needs Node, ffmpeg and Python with Playwright (`pip install playwright && playwright install chromium`).
+
 ## 1. The joke, before any code
 
 Write these five lines and show them to the user when the idea is not theirs:
@@ -30,6 +36,7 @@ It must work without sound and without explaining. If a stranger needs a sentenc
 - **The sharp point sits on the eyes** of whoever acts, and moves with them (`CAM.focus`).
 - **Animate numbers, not meshes.** The character has a state `P` and a `pose()`; a GSAP timeline changes the numbers.
 - **Acting:** a small move the other way first, then the move, then a hold. One thing moves at a time. Eyes go first, the body follows. Nobody stands dead still.
+- **Shapes:** `paint()` only works on `rbox()`, `tube()`, or a shape wrapped in `edged()`. Pupils, lids and cheeks sit on a round surface: check that nothing pokes through it from the side.
 - **Safe area:** faces, hands and text between y 220 and y 1560 of 1920, left of x 960 in the lower half. The apps cover the rest.
 - **Own work only:** no company logos, no characters or designs that belong to somebody else, no copy of a picture found online.
 

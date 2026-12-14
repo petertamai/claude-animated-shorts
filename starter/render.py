@@ -10,7 +10,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 web = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(HERE))); threading.Thread(target=web.serve_forever, daemon=True).start()
 def check(path):
-    q = sp.run(["ffmpeg", "-hide_banner", "-i", path, "-vf", "mpdecimate=hi=64:lo=32:frac=0.01:max=0,showinfo", "-f", "null", "-"], capture_output=True, text=True).stderr.count("pts_time")
+    q = sp.run(["ffmpeg", "-hide_banner", "-i", path, "-vf", "scale=270:-2:flags=area,mpdecimate=hi=64:lo=32:frac=0.01:max=0,showinfo", "-f", "null", "-"], capture_output=True, text=True).stderr.count("pts_time")
     n = int(sp.run(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip(",\n "))
     b = sp.run(["ffmpeg", "-hide_banner", "-i", path, "-vf", "blackframe=99:24", "-f", "null", "-"], capture_output=True, text=True).stderr.count("pblack")
     sheet = str(pathlib.Path(path).with_suffix(".sheet.png")); sp.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-vf", f"fps=3,scale=250:-2,tile=8x{-(-n // 80)}:padding=4", "-frames:v", "1", sheet], check=True)
@@ -29,7 +29,7 @@ with sync_playwright() as p:
         for t in map(float, sys.argv[2:]): (HERE / "stills" / f"{t:.2f}.jpg").write_bytes(shot(t, 32)); print(f"stills/{t:.2f}.jpg")
     else:
         out, passes, n = sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 24, round(g.evaluate("DUR") * 30)
-        f = sp.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf", "15", "-pix_fmt", "yuv420p",
+        f = sp.Popen(["ffmpeg", "-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-r", "30", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-pix_fmt", "yuv420p",
                       "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", out], stdin=sp.PIPE)
         for i in range(n): f.stdin.write(shot(i / 30, passes))
         f.stdin.close(); assert f.wait() == 0, "ffmpeg stopped"; print(f"{n} frames in {time.time() - t0:.0f} s"); check(out)
