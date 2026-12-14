@@ -9,11 +9,35 @@ A 5 to 10 second vertical 3D cartoon, rendered frame by frame. Claude can alread
 
 `starter/` is a complete small film (a robot and a button). Copy it, keep `engine.js` and `render.py`, make your own characters, colours and joke. Its look is a starting point, not a limit: fur, water, smoke, a full set are all possible.
 
+## 0. Before the first clip: install what is missing
+
+Nothing here works without these. Check first, install only what is missing, and tell the user what you install:
+
 ```bash
-cp -r ~/.claude/skills/animated-shorts/starter my-clip && cd my-clip && npm install     # the folder of this file + /starter
+node -v; npm -v; ffmpeg -version; ffprobe -version; python --version
 ```
 
-Needs Node, ffmpeg and Python with Playwright (`pip install playwright && playwright install chromium`).
+| Needed | For | Mac | Ubuntu / Debian | Windows |
+|---|---|---|---|---|
+| Node 18 or newer, with npm | gets three.js and GSAP | `brew install node` | `sudo apt install nodejs npm` | `winget install OpenJS.NodeJS.LTS` |
+| ffmpeg, with ffprobe | makes the film and checks it | `brew install ffmpeg` | `sudo apt install ffmpeg` | `winget install Gyan.FFmpeg` |
+| Python 3.9 or newer | runs `render.py` | `brew install python` | `sudo apt install python3 python3-venv` | `winget install Python.Python.3.12` |
+
+Then start every clip like this. It brings the libraries: **three.js**, **GSAP**, **Playwright** and its **Chromium**.
+
+```bash
+cp -r ~/.claude/skills/animated-shorts/starter my-clip && cd my-clip     # the folder of this file + /starter
+npm install                                                              # three and gsap, from package.json
+python -m venv .venv && source .venv/bin/activate                        # Windows: .venv\Scripts\activate
+pip install playwright && playwright install chromium                    # Linux: playwright install --with-deps chromium
+python render.py still 1.0                                               # test: stills/1.00.jpg must show the robot
+```
+
+- `python` not found on a Mac or Linux: it is called `python3` there. After `activate`, plain `python` works.
+- Every new terminal needs `source .venv/bin/activate` again, or call `.venv/bin/python render.py ...`.
+- `brew` is missing, or a command wants the admin password: ask the user to run it.
+- The speech bubbles use the font Arial Rounded MT Bold, which comes with every Mac. On Linux and Windows install the free font Nunito, or they fall back to plain Arial.
+- Another library you want to use: `npm install <name>` **and** add it to the `importmap` in `index.html`, or the page does not find it.
 
 ## 1. The joke, before any code
 

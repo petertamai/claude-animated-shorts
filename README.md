@@ -8,24 +8,42 @@ This one is in the `starter` folder. Claude Opus 5.5 wrote every line of it.
 
 ## How to use it
 
-You need [Claude Code](https://claude.com/claude-code), Node, Python and ffmpeg.
+You need [Claude Code](https://claude.com/claude-code). Get the skill:
 
 ```bash
 git clone https://github.com/petertamai/claude-animated-shorts ~/.claude/skills/animated-shorts
-pip install playwright && playwright install chromium
 ```
 
 Then open Claude Code in an empty folder and write:
 
 > Use the animated-shorts skill. Make a funny 5-second clip: a toaster that is afraid of bread.
 
+Claude checks what is missing on your computer and installs it before the first clip.
+
+## What it needs
+
+| Library or program | What it does |
+|---|---|
+| [Node](https://nodejs.org) 18 or newer | gets the next two |
+| [three.js](https://threejs.org) | 3D |
+| [GSAP](https://gsap.com) | movement |
+| [Python](https://www.python.org) 3.9 or newer | runs the render script |
+| [Playwright](https://playwright.dev/python/) and its Chromium | draws every frame |
+| [ffmpeg](https://ffmpeg.org) | turns the frames into a film |
+
+By hand on a Mac: `brew install node python ffmpeg`, then the steps below. The commands for Linux and Windows are in [SKILL.md](SKILL.md).
+
 ## Try the example first
 
 ```bash
 cp -r ~/.claude/skills/animated-shorts/starter my-clip && cd my-clip
 npm install
+python -m venv .venv && source .venv/bin/activate
+pip install playwright && playwright install chromium
 python render.py video final.mp4 28
 ```
+
+`python` not found? On a Mac or Linux it can be called `python3`.
 
 Less than half a minute on a fast Mac. It also makes `final.sheet.png`, the whole film in small pictures:
 
